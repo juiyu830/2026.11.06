@@ -142,7 +142,8 @@ function showAuthError(error) {
     'auth/invalid-credential': '登入設定或驗證資料無效，請確認 LINE Channel ID、Issuer 與 Client Secret。',
     'auth/network-request-failed': '網路連線失敗，請檢查網路後再試。'
   };
-  authStatus.textContent = messages[error.code] || '登入失敗：' + (error.message || '請稍後再試。');
+  const explanation = messages[error.code] || '登入失敗：' + (error.message || '請稍後再試。');
+  authStatus.textContent = error.code ? `${explanation}（錯誤代碼：${error.code}）` : explanation;
 }
 
 if (location.protocol === 'file:') {
@@ -249,7 +250,19 @@ if (location.protocol === 'file:') {
         plannerApp.hidden = true;
         authGate.hidden = false;
         authStatus.classList.add('error');
-        authStatus.textContent = '無法載入 Google 雲端資料。請確認 Firestore 設定與網路後重新整理。';
+        document.querySelector('#authGate h1').textContent = 'Google 已登入，雲端資料尚未載入';
+        document.querySelector('#authGate .auth-copy').textContent = '你的 Google 登入已完成，但日常網站目前讀不到 Firestore 資料。可以重試，或確認 Firebase Console 的 Firestore 資料庫與規則。';
+        authStatus.replaceChildren(document.createTextNode(`Firestore 讀取失敗${error.code ? `（錯誤代碼：${error.code}）` : ''}。`));
+        const retryButton = document.createElement('button');
+        retryButton.type = 'button';
+        retryButton.className = 'soft-btn';
+        retryButton.textContent = '重試讀取雲端資料';
+        retryButton.addEventListener('click', () => {
+          retryButton.disabled = true;
+          authStatus.firstChild.textContent = '正在重新讀取 Firestore…';
+          activateGooglePlanner(user);
+        });
+        authStatus.append(document.createElement('br'), retryButton);
       }
     })().finally(() => {
       if (googleLoadingUid === user.uid) {
