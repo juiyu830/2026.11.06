@@ -15,6 +15,30 @@
     @media(max-width:1160px){.app{grid-template-columns:205px minmax(380px,1fr);padding:16px;gap:16px}.panel{grid-column:2;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0}.calendar-card{grid-row:span 2}.reminder-card,.tip-card{margin:0}.sidebar{grid-row:span 2}}
     @media(max-width:760px){.app{display:block;padding:12px}.sidebar{padding:5px 2px 13px;display:block}.brand{padding:3px 7px 13px}.nav-label,.side-bottom{display:none}.nav{display:flex;overflow:auto;gap:5px}.nav-btn{white-space:nowrap;padding:9px 11px;margin:0;font-size:11px}.main{padding:7px 2px}.topbar{margin:0 0 23px}.date-heading h1{font-size:25px}.panel{display:block;padding:12px 0}.reminder-card,.tip-card{margin-top:12px}.calendar-card{padding:18px}.task{padding:12px}.task-tools .tag{display:none}}
   </style>
+  <style>
+    .assistant-launcher{position:fixed;right:24px;bottom:24px;z-index:40;border:0;border-radius:999px;background:var(--green);color:#fff;padding:13px 18px;box-shadow:0 8px 26px #243c2b30;font-weight:700}
+    .assistant-launcher:hover{background:#294b3b;transform:translateY(-1px)}
+    .assistant-panel{position:fixed;right:24px;bottom:84px;z-index:41;width:min(390px,calc(100vw - 28px));height:min(590px,calc(100vh - 120px));display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:20px;background:var(--paper);box-shadow:0 18px 60px #17250d2b}
+    .assistant-panel[hidden]{display:none}
+    .assistant-head{display:flex;align-items:center;justify-content:space-between;padding:15px 17px;border-bottom:1px solid var(--line)}
+    .assistant-head strong{font-size:14px}.assistant-head small{display:block;margin-top:3px;color:var(--muted);font-size:10px}
+    .assistant-close{width:32px;height:32px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:22px}
+    .assistant-close:hover{background:#f1f3ec}
+    .assistant-messages{flex:1;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:16px 14px}
+    .assistant-message{max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:12px;padding:10px 12px;border-radius:14px;background:#f0f1eb;align-self:flex-start}
+    .assistant-message.user{background:var(--green);color:#fff;align-self:flex-end}.assistant-message.pending{opacity:.7}
+    .assistant-proposal{margin-top:10px;padding-top:9px;border-top:1px solid #cfd7c9;font-size:11px}
+    .assistant-proposal button{margin:8px 6px 0 0;border:1px solid #b8c9b5;border-radius:8px;background:#fffefa;color:var(--green);padding:7px 9px;font-size:10px;font-weight:700}
+    .assistant-proposal button.confirm{background:var(--green);border-color:var(--green);color:#fff}
+    .assistant-note{padding:0 15px 10px;color:var(--muted);font-size:10px;line-height:1.5}
+    .assistant-warning{margin:0 14px 10px;padding:9px 10px;border-radius:10px;background:#fff3e7;color:#80542f;font-size:11px;line-height:1.5}
+    .assistant-form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+    .assistant-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:11px;background:#fff;padding:10px 11px;font-size:12px}
+    .assistant-form button{border:0;border-radius:10px;background:var(--green);color:#fff;padding:0 13px;font-size:12px;font-weight:700}
+    .assistant-form button:disabled,.assistant-form input:disabled{opacity:.55;cursor:not-allowed}
+    #plannerApp[hidden] ~ #assistantLauncher,#plannerApp[hidden] ~ #assistantPanel{display:none}
+    @media(max-width:520px){.assistant-launcher{right:14px;bottom:14px}.assistant-panel{right:8px;bottom:72px;width:calc(100vw - 16px);height:min(620px,calc(100vh - 90px))}}
+  </style>
 </head>
 <body>
 <div id="loadingGate" class="auth-gate" aria-live="polite">
@@ -75,12 +99,21 @@
 </div>
 <div class="modal-backdrop" id="modalBackdrop" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle">新增待辦</h2><button class="close" id="closeModal" aria-label="關閉">×</button></div><form id="itemForm"><div class="field"><label for="itemTitle">事項名稱</label><input id="itemTitle" required maxlength="100" placeholder="例如：寄出文件"></div><div class="field-grid"><div class="field"><label for="itemDate">日期（可留空，無日期待辦每天顯示）</label><input id="itemDate" type="date"></div><div class="field"><label for="itemTime">截止／開始時間（選填）</label><input id="itemTime" type="time"></div></div><div class="field" id="tagField"><label for="itemTag">標籤（選填）</label><input id="itemTag" maxlength="24" placeholder="例如：工作、生活"></div><div class="switch-row" id="reminderRow"><span>前一天提醒</span><input id="itemReminder" class="switch" type="checkbox" checked aria-label="前一天提醒"></div><div class="switch-row" id="allDayRow" hidden><span>整天活動</span><input id="itemAllDay" class="switch" type="checkbox" aria-label="整天活動"></div><div class="modal-actions"><button type="button" class="btn secondary" id="cancelModal">取消</button><button type="submit" class="btn primary">儲存</button></div></form></div></div>
 <div class="toast" id="toast" role="status"></div>
+<button class="assistant-launcher" id="assistantLauncher" type="button" aria-expanded="false" aria-controls="assistantPanel">✦ AI 助理</button>
+<section class="assistant-panel" id="assistantPanel" role="dialog" aria-label="日常 AI 助理" hidden>
+  <header class="assistant-head"><div><strong>日常小幫手</strong><small>回答規劃問題，也能整理待辦</small></div><button class="assistant-close" id="assistantClose" type="button" aria-label="關閉助理">×</button></header>
+  <div class="assistant-messages" id="assistantMessages" aria-live="polite" aria-relevant="additions"></div>
+  <p class="assistant-warning" id="assistantSetupWarning" hidden></p>
+  <p class="assistant-note">你輸入的訊息與用來回答的待辦摘要會送至 Firebase AI Logic（Gemini）。助理只會提出待辦，需由你確認後才會新增。</p>
+  <form class="assistant-form" id="assistantForm"><input id="assistantInput" maxlength="1200" autocomplete="off" placeholder="例如：幫我安排明天買菜" aria-label="傳送訊息給 AI 助理"><button id="assistantSend" type="submit">傳送</button></form>
+</section>
 <!-- Public Firebase Web App configuration. Security is enforced by Authentication and backend rules, not by hiding these values. -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
-import { getFirestore, doc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
-import { pipelines } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore-pipelines.js";
+// Keep every Firestore operation on the same module instance: Enterprise pipeline support extends this Firestore class.
+import { getFirestore, doc, setDoc, deleteDoc, pipelines } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore-pipelines.js";
+import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-ai.js";
 
 // Firebase Web App 設定。Firestore 的權限由登入狀態與 Security Rules 控制。
 const firebaseConfig = {
@@ -90,8 +123,11 @@ const firebaseConfig = {
   appId: "1:470887891671:web:b6603965e7c0d1f99ae692",
   measurementId: "G-837PQBZXES",
   // 在 LINE Developers > LIFF 中建立後，填入 LIFF ID。
-  liffId: "2012443844-qUYeTQLA"
+  liffId: "2012443844-qUYeTQLA",
+  // Set this after registering the Web App with Firebase App Check and reCAPTCHA Enterprise.
+  recaptchaEnterpriseSiteKey: ""
 };
+let assistantModel = null;
 const authGate = document.querySelector('#authGate');
 const loadingGate = document.querySelector('#loadingGate');
 const plannerApp = document.querySelector('#plannerApp');
@@ -101,6 +137,14 @@ const lineSignInButton = document.querySelector('#lineSignIn');
 const liffConfigured = Boolean(firebaseConfig.liffId && !firebaseConfig.liffId.startsWith('YOUR_'));
 const signOutButton = document.querySelector('#signOutBtn');
 const signedInUser = document.querySelector('#signedInUser');
+const assistantPanel = document.querySelector('#assistantPanel');
+const assistantLauncher = document.querySelector('#assistantLauncher');
+const assistantClose = document.querySelector('#assistantClose');
+const assistantMessages = document.querySelector('#assistantMessages');
+const assistantWarning = document.querySelector('#assistantSetupWarning');
+const assistantForm = document.querySelector('#assistantForm');
+const assistantInput = document.querySelector('#assistantInput');
+const assistantSend = document.querySelector('#assistantSend');
 let lineSessionActive = false;
 let firebaseSessionActive = false;
 let redirectResultUser = null;
@@ -146,9 +190,153 @@ function showAuthError(error) {
   authStatus.textContent = error.code ? `${explanation}（錯誤代碼：${error.code}）` : explanation;
 }
 
+function setAssistantAvailability(model, warningText = '') {
+  assistantModel = model;
+  assistantWarning.hidden = !warningText;
+  assistantWarning.textContent = warningText;
+  assistantSend.disabled = !model;
+  assistantInput.disabled = !model;
+}
+
+function addAssistantMessage(text, role = 'assistant') {
+  const bubble = document.createElement('div');
+  bubble.className = `assistant-message ${role}`;
+  bubble.textContent = text;
+  assistantMessages.append(bubble);
+  assistantMessages.scrollTop = assistantMessages.scrollHeight;
+  return bubble;
+}
+
+assistantLauncher.addEventListener('click', () => {
+  assistantPanel.hidden = false;
+  assistantLauncher.setAttribute('aria-expanded', 'true');
+  assistantInput.focus();
+});
+assistantClose.addEventListener('click', () => {
+  assistantPanel.hidden = true;
+  assistantLauncher.setAttribute('aria-expanded', 'false');
+  assistantLauncher.focus();
+});
+let assistantChat = null;
+const assistantWelcomeText = '你好，我可以陪你整理今天的安排、拆解任務，或把你說的事情整理成待辦。想新增時，我會先讓你確認。';
+function resetAssistantConversation() {
+  assistantChat = null;
+  assistantMessages.replaceChildren();
+  addAssistantMessage(assistantWelcomeText);
+}
+window.resetAssistantConversation = resetAssistantConversation;
+resetAssistantConversation();
+
+let assistantBusy = false;
+assistantMessages.addEventListener('click', event => {
+  const button = event.target.closest('[data-assistant-action]');
+  if (!button) return;
+  const proposal = button.closest('.assistant-proposal');
+  if (!proposal) return;
+  if (button.dataset.assistantAction === 'cancel') {
+    proposal.textContent = '已取消，沒有新增待辦。';
+    return;
+  }
+  const task = JSON.parse(proposal.dataset.task || '{}');
+  if (!window.addPlannerTask?.(task)) {
+    proposal.textContent = '目前尚未載入行程資料，請稍後再試。';
+    return;
+  }
+  proposal.textContent = '已新增到你的待辦。';
+});
+
+assistantForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const message = assistantInput.value.trim();
+  if (!message || assistantBusy) return;
+  if (!assistantModel) {
+    addAssistantMessage('AI 助理的安全設定尚未完成，請先完成 Firebase App Check 設定。');
+    return;
+  }
+  assistantInput.value = '';
+  addAssistantMessage(message, 'user');
+  const waitingBubble = addAssistantMessage('正在整理…', 'pending');
+  assistantBusy = true;
+  assistantSend.disabled = true;
+  try {
+    if (!assistantChat) assistantChat = assistantModel.startChat();
+    const context = window.getPlannerAssistantContext?.() || { today: '', openTasks: [] };
+    const request = [
+      '你是「日常」行程網站中的繁體中文規劃助理。用溫和、簡短、可執行的方式回答。',
+      '待辦資料只用來回答規劃問題。不可聲稱已新增、修改、刪除或完成事項；只能提出新增建議，網站會在使用者確認後才新增。',
+      '只有使用者明確要求新增待辦、且名稱清楚時才提出 proposedTask；日期或名稱不清楚時先追問並回傳 null。一般聊天也回傳 null。',
+      '只回傳有效 JSON，不要 Markdown，格式為 {"reply":"繁體中文回覆","proposedTask":null} 或 {"reply":"繁體中文回覆","proposedTask":{"title":"待辦名稱","date":"YYYY-MM-DD 或 null","time":"HH:mm 或空字串","tag":"最多24字或空字串"}}。',
+      `今天日期（台灣時間）：${context.today || '未知'}。日期沒有明確說出時，不要自行猜測。`,
+      `目前未完成待辦摘要：${JSON.stringify(context.openTasks || [])}`,
+      `使用者訊息：${message}`
+    ].join('\n');
+    const result = await assistantChat.sendMessage(request);
+    const raw = result.response.text().trim();
+    let parsed;
+    try { parsed = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, '')); }
+    catch { parsed = { reply: raw, proposedTask: null }; }
+    waitingBubble.remove();
+    const responseBubble = addAssistantMessage(String(parsed.reply || '我暫時無法整理這個回覆，請換個方式描述。').slice(0, 3000));
+    const proposed = parsed.proposedTask;
+    if (proposed && typeof proposed.title === 'string' && proposed.title.trim()) {
+      const task = {
+        title: proposed.title.trim().slice(0, 100),
+        date: typeof proposed.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(proposed.date) ? proposed.date : null,
+        time: typeof proposed.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(proposed.time) ? proposed.time : '',
+        tag: typeof proposed.tag === 'string' ? proposed.tag.trim().slice(0, 24) : ''
+      };
+      const card = document.createElement('div');
+      card.className = 'assistant-proposal';
+      card.dataset.task = JSON.stringify(task);
+      const details = document.createElement('div');
+      details.textContent = `待辦：${task.title}${task.date ? ` · ${task.date}` : ' · 無指定日期'}${task.time ? ` ${task.time}` : ''}${task.tag ? ` · ${task.tag}` : ''}`;
+      const confirm = document.createElement('button');
+      confirm.type = 'button'; confirm.className = 'confirm'; confirm.dataset.assistantAction = 'confirm'; confirm.textContent = '確認新增';
+      const cancel = document.createElement('button');
+      cancel.type = 'button'; cancel.dataset.assistantAction = 'cancel'; cancel.textContent = '取消';
+      card.append(details, confirm, cancel);
+      responseBubble.append(card);
+      assistantMessages.scrollTop = assistantMessages.scrollHeight;
+    }
+  } catch (error) {
+    console.error('Firebase AI Logic request failed:', error);
+    waitingBubble.remove();
+    addAssistantMessage('暫時無法連線 AI 助理。請確認 Firebase AI Logic 與 App Check 設定後再試。');
+  } finally {
+    assistantBusy = false;
+    assistantSend.disabled = !assistantModel;
+  }
+});
+
+async function initializeAssistant(firebaseApp) {
+  const siteKey = firebaseConfig.recaptchaEnterpriseSiteKey.trim();
+  if (!siteKey) {
+    setAssistantAvailability(null, 'AI 助理尚未啟用：請在 Firebase App Check 為這個 Web App 設定 reCAPTCHA Enterprise Site Key。');
+    return;
+  }
+  try {
+    const [{ initializeAppCheck, ReCaptchaEnterpriseProvider }] = await Promise.all([
+      import('https://www.gstatic.com/firebasejs/12.13.0/firebase-app-check.js')
+    ]);
+    initializeAppCheck(firebaseApp, {
+      provider: new ReCaptchaEnterpriseProvider(siteKey),
+      isTokenAutoRefreshEnabled: true
+    });
+    const ai = getAI(firebaseApp, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
+    setAssistantAvailability(getGenerativeModel(ai, {
+      model: 'gemini-3.8-flash',
+      generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 600 }
+    }));
+  } catch (error) {
+    console.error('Firebase AI Logic initialization failed:', error);
+    setAssistantAvailability(null, 'AI 助理初始化失敗。請檢查 reCAPTCHA Enterprise Site Key、Firebase App Check 與 AI Logic 設定。');
+  }
+}
+
 if (location.protocol === 'file:') {
   window.showLocalFileNotice?.();
 } else if (!firebaseConfigured) {
+  setAssistantAvailability(null, 'AI 助理尚未啟用：Firebase 設定尚未完成。');
   loadingGate.hidden = true;
   authGate.hidden = false;
   authStatus.classList.add('error');
@@ -157,6 +345,7 @@ if (location.protocol === 'file:') {
   lineSignInButton.disabled = true;
 } else {
   const firebaseApp = initializeApp(firebaseConfig);
+  initializeAssistant(firebaseApp);
   const auth = getAuth(firebaseApp);
   const db = getFirestore(firebaseApp, 'planner-data');
   const googleProvider = new GoogleAuthProvider();
@@ -219,6 +408,7 @@ if (location.protocol === 'file:') {
       showPlanner(user.displayName || user.email || '我的日常', user.displayName || user.email || '', user.email || '');
       return;
     }
+    window.resetAssistantConversation?.();
     if (googleLoadPromise && googleLoadingUid === user.uid) return googleLoadPromise;
     googleLoadingUid = user.uid;
     googleLoadPromise = (async () => {
@@ -252,7 +442,8 @@ if (location.protocol === 'file:') {
         authStatus.classList.add('error');
         document.querySelector('#authGate h1').textContent = 'Google 已登入，雲端資料尚未載入';
         document.querySelector('#authGate .auth-copy').textContent = '你的 Google 登入已完成，但日常網站目前讀不到 Firestore 資料。可以重試，或確認 Firebase Console 的 Firestore 資料庫與規則。';
-        authStatus.replaceChildren(document.createTextNode(`Firestore 讀取失敗${error.code ? `（錯誤代碼：${error.code}）` : ''}。`));
+        const firestoreDetail = error.code || (error.message ? String(error.message).slice(0, 160) : '未知錯誤');
+        authStatus.replaceChildren(document.createTextNode(`Firestore 讀取失敗（${firestoreDetail}）。`));
         const retryButton = document.createElement('button');
         retryButton.type = 'button';
         retryButton.className = 'soft-btn';
@@ -433,8 +624,10 @@ if (location.protocol === 'file:') {
   window.showPlannerToast=toast;
   window.setPlannerStorageMode=mode=>{storageMode=mode;if(mode!=='cloud')cloudPersist=null};
   window.getLocalPlannerItemsForMigration=()=>{if(!localItemsAvailableForMigration)return null;try{const saved=JSON.parse(localStorage.getItem('daylight-items-v1'));return Array.isArray(saved)?saved:null}catch{return null}};
-  window.activateLocalPlanner=()=>{storageMode='local';cloudPersist=null;data=readLocalData();normalize();setPage('today')};
+  window.activateLocalPlanner=()=>{window.resetAssistantConversation?.();storageMode='local';cloudPersist=null;data=readLocalData();normalize();setPage('today')};
   window.activateCloudPlanner=(items,persistCloud)=>{storageMode='cloud';cloudPersist=persistCloud;data=items;normalize();setPage('today')};
+  window.getPlannerAssistantContext=()=>({today:todayISO,openTasks:data.filter(x=>x.type==='task'&&!x.done).slice(0,12).map(x=>({title:x.title,date:x.date||null,time:x.time||''}))});
+  window.addPlannerTask=task=>{if(storageMode==='loading'||!task||typeof task.title!=='string'||!task.title.trim())return false;const date=typeof task.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(task.date)?task.date:null;const time=typeof task.time==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(task.time)?task.time:'';data.push({id:Date.now(),type:'task',title:task.title.trim().slice(0,100),date,time,tag:String(task.tag||'').trim().slice(0,24),reminder:false,allDay:false,done:false,created:todayISO,carry:0});persist();normalize();renderTasks();renderCalendar();toast('已新增到待辦');return true};
   const tips=['完成一件小事，也值得為自己感到開心。','別忘了留一點時間，什麼也不做。','一步一步來，你已經在前進了。','把注意力放回眼前，一件事就好。'];$('#dailyTip').textContent=tips[now.getDate()%tips.length];normalize();setPage('today');localPersistInitialized=true;
 })();
 </script>
