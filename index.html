@@ -324,7 +324,7 @@ async function initializeAssistant(firebaseApp) {
     });
     const ai = getAI(firebaseApp, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
     setAssistantAvailability(getGenerativeModel(ai, {
-      model: 'gemini-3.8-flash',
+      model: 'gemini-3.5-flash-lite',
       generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 600 }
     }));
   } catch (error) {
