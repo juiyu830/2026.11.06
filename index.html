@@ -109,11 +109,11 @@
 </section>
 <!-- Public Firebase Web App configuration. Security is enforced by Authentication and backend rules, not by hiding these values. -->
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
 // Keep every Firestore operation on the same module instance: Enterprise pipeline support extends this Firestore class.
-import { getFirestore, doc, setDoc, deleteDoc, pipelines } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore-pipelines.js";
-import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-ai.js";
+import { getFirestore, doc, setDoc, deleteDoc, pipelines } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore-pipelines.js";
+import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-ai.js";
 
 // Firebase Web App 設定。Firestore 的權限由登入狀態與 Security Rules 控制。
 const firebaseConfig = {
@@ -316,7 +316,7 @@ async function initializeAssistant(firebaseApp) {
   }
   try {
     const [{ initializeAppCheck, ReCaptchaEnterpriseProvider }] = await Promise.all([
-      import('https://www.gstatic.com/firebasejs/12.13.0/firebase-app-check.js')
+      import('https://www.gstatic.com/firebasejs/12.14.0/firebase-app-check.js')
     ]);
     initializeAppCheck(firebaseApp, {
       provider: new ReCaptchaEnterpriseProvider(siteKey),
